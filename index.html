@@ -614,6 +614,19 @@ const CATEGORIES = {
 
 const CAT_ORDER = ['footwear', 'insole', 'winter', 'apparel', 'kneepads', 'hardhats'];
 
+// Extra "Product Information" lines for the Excel export, beyond the category's filters. Each returns
+// [label, value] pairs; empty values are skipped.
+CATEGORIES.insole.exportExtra = p => [['Gender', norm(p.gender)]];
+CATEGORIES.winter.exportExtra = p => [
+  ['Shaft Height', norm(p.shaftHeight)],
+  ['Fits', p.isAccessory ? norm(p.compatibility) : null],
+];
+CATEGORIES.apparel.exportExtra = p => [['Hi-Vis Class', p.hiVis ? norm(p.hiVisClass) : null]];
+CATEGORIES.kneepads.exportExtra = p => [['Strap Location', norm(p.strapLocation)]];
+CATEGORIES.hardhats.exportExtra = p => p.isAccessory
+  ? [['Fits', norm(p.accFitsHardHatType)], ['Temperature Range', norm(p.accTempRange)]]
+  : [['Shell Material', norm(p.shellMaterial)]];
+
 const state = {
   cat: 'footwear',
   search: '',
@@ -1233,7 +1246,7 @@ function exportCsv() {
 function setCategory(cat) {
   state.cat = cat;
   document.querySelectorAll('.tabbtn').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
-  document.getElementById('exportXlsxBtn').style.display = cat === 'footwear' ? 'inline-flex' : 'none';
+  document.getElementById('exportXlsxBtn').style.display = 'inline-flex';
   renderAll();
 }
 function renderAll() {
@@ -1296,18 +1309,20 @@ function prepareImageForExcel(dataUrl) {
 }
 
 /**
- * Builds a "Footwear Catalog" Excel workbook: one row per currently-filtered
- * style (respects whatever search/filters are active on the page), with the
- * product image, SKU/model, product information and features, sizes by
- * width, and MSRP. Field labels and the boolean-feature list mirror
- * CATEGORIES.footwear's own filters/features, and sizing is computed from
- * the actual loaded SKUs (p.widths), so it reflects what is purchasable now.
+ * Builds a catalog Excel workbook for the CURRENT category tab: one row per
+ * currently-filtered product (respects the active search and filters), with the
+ * product image, SKU/model, product information and features, sizes (or colors),
+ * and MSRP. A second "SKU List" sheet lists every SKU in the same columns as the
+ * cart's CSV export. Everything category-specific comes from that category's own
+ * CATEGORIES entry (filters, features, csvHeaders/csvRow, exportExtra), so a new
+ * category only has to be configured once, in one place.
  */
-async function exportFootwearXlsx() {
-  const cfg = CATEGORIES.footwear;
+async function exportCatalogXlsx() {
+  const cfg = activeCategory();
+  const catKey = state.cat;
   const list = sortList(cfg.data.filter(matches));
   if (list.length === 0) {
-    alert('No styles match the current filters -- adjust filters or search before exporting.');
+    alert('No products match the current filters -- adjust filters or search before exporting.');
     return;
   }
   if (list.length > 100) {
@@ -1319,6 +1334,7 @@ async function exportFootwearXlsx() {
   const ws = wb.addWorksheet('Catalog', { views: [{ state: 'frozen', ySplit: 4 }] });
   const INK = 'FF1D2226', BORDER = 'FFD9D9D9';
   const COL_PX = 173, ROW_PT = 132, ROW_PX = ROW_PT * 4 / 3;
+  const sizesHeader = cfg.hasSwatches ? 'Sizes / Colors' : 'Sizes';
 
   ws.columns = [
     { key: 'image', width: 24 },
@@ -1328,12 +1344,12 @@ async function exportFootwearXlsx() {
     { key: 'msrp', width: 12 },
   ];
 
-  ws.getCell('A1').value = 'Customer Name Proposed Footwear Catalog';
+  ws.getCell('A1').value = `Customer Name Proposed ${cfg.label} Catalog`;
   ws.getCell('A1').font = { name: 'Arial', size: 14, bold: true };
   ws.getRow(1).height = 22;
 
   const header = ws.getRow(4);
-  header.values = ['Image', 'SKU / Model #', 'Product Information & Features', 'Sizes', 'MSRP'];
+  header.values = ['Image', 'SKU / Model #', 'Product Information & Features', sizesHeader, 'MSRP'];
   header.height = 24;
   header.eachCell(c => {
     c.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -1341,14 +1357,39 @@ async function exportFootwearXlsx() {
     c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
   });
 
-  const sizeRangeText = (w) => {
-    const sizeValues = w.sizes.map(s => (typeof s === 'object' && s !== null) ? s.size : s);
-    const numeric = sizeValues.map(v => parseFloat(v));
-    if (numeric.every(n => !isNaN(n))) {
-      const min = Math.min(...numeric), max = Math.max(...numeric);
-      return min === max ? `${min}` : `${min}–${max}`;
+  const isPlainNumber = v => /^\d+(\.\d+)?$/.test(String(v).trim());
+
+  // Footwear lists sizes per width; every other category lists its sizes (or colors) in one line.
+  const sizesText = (p) => {
+    if (cfg.hasWidths) {
+      return (p.widths || []).map(w => {
+        const labels = w.sizes.map(s => s.size);
+        if (labels.length && labels.every(isPlainNumber)) {
+          const nums = labels.map(parseFloat), min = Math.min(...nums), max = Math.max(...nums);
+          return `${w.code} width: ${min === max ? min : `${min}–${max}`}`;
+        }
+        return `${w.code} width: ${[...new Set(labels)].join(', ')}`;
+      }).join('\n');
     }
-    return [...new Set(sizeValues)].join(', ');   // non-numeric (e.g. "O/S"): list instead of a range
+    const entries = allSizesOf(p, cfg) || [];
+    let labels = [...new Set(entries.map(s => (s.size != null && s.size !== '') ? s.size : s.color).filter(v => v != null && v !== ''))];
+    if (!labels.length) return '';
+    if (cfg.hasSwatches && p.kind === 'series') return labels.join(', ');   // colors: keep the catalog's own order
+    labels.sort(compareSizes);
+    if (labels.length === 1) return String(labels[0]);
+    if (labels.every(isPlainNumber)) {
+      const nums = labels.map(parseFloat);
+      return `${Math.min(...nums)}–${Math.max(...nums)}`;
+    }
+    return labels.length <= 8 ? labels.join(', ') : `${labels[0]} – ${labels[labels.length - 1]}`;
+  };
+
+  // Product information comes from the category's own filter fields, so every category shows what it filters by.
+  const showVal = (f, v) => {
+    if (v == null || v === '' || v === false) return null;
+    if (Array.isArray(v)) v = v.join(', ');
+    if (f.labelMap && f.labelMap[v]) return f.labelMap[v];
+    return norm(v);
   };
 
   let rowNum = 5;
@@ -1356,41 +1397,24 @@ async function exportFootwearXlsx() {
     const info = [];
     const head = [p.brand, p.desc].filter(Boolean).join(' — ');
     if (head) info.push(head);
-    const addSpec = (label, value) => { if (value) info.push(`${label}: ${value}`); };
-    addSpec('Gender', norm(p.gender));
-    addSpec('Toe Type', norm(p.toe));
-    addSpec('EH / SD Rating', norm(p.ehsd));
-    addSpec('Base Color', norm(p.baseColor));
-    addSpec('Upper Material', norm(p.upper));
-    addSpec('Silhouette', norm(p.silhouette));
-
-    const features = [];
-    if (p.waterproof) features.push('Waterproof');
-    if (p.insulated) features.push('Insulated');
-    if (p.puncture) features.push('Puncture Resistant');
-    const metGuard = norm(p.metGuard);
-    if (['Internal', 'External'].includes(metGuard)) features.push(`Met Guard (${metGuard})`);
-    if (p.heatResist) features.push('Heat Resistant');
-    if (p.slipResist) features.push('Slip Resistant');
-    if (p.secFriendly) features.push('Security Friendly');
-    if (p.noMetal) features.push('No Exposed Metal');
-    if (norm(p.bigWide) === 'YES') features.push('Big & Wide Available');
-    if (norm(p.definedHeel) === 'YES') features.push('Defined Heel');
+    for (const f of cfg.filters) {
+      if (f.id === 'brand' || f.id === 'sizeRange') continue;   // brand is in the heading; sizes have their own column
+      const v = showVal(f, p[f.field]);
+      if (v) info.push(`${f.title}: ${v}`);
+    }
+    for (const [label, value] of (cfg.exportExtra ? cfg.exportExtra(p) : [])) {
+      if (value) info.push(`${label}: ${value}`);
+    }
+    const features = cfg.features.filter(f => f.test(p)).map(f => f.label);
     if (features.length) info.push('Features: ' + features.join(' · '));
 
-    const sizing = (Array.isArray(p.widths) && p.widths.length)
-      ? p.widths.map(w => `${w.code} width: ${sizeRangeText(w)}`).join('\n')
-      : '';
-
     let msrp = null;
-    if (p.priceMin != null) {
-      msrp = p.priceMin === p.priceMax
-        ? p.priceMin
-        : `$${p.priceMin.toFixed(2)} – $${p.priceMax.toFixed(2)}`;
-    }
+    const lo = p.priceMin != null ? p.priceMin : p.price;
+    const hi = p.priceMax != null ? p.priceMax : p.price;
+    if (lo != null) msrp = lo === hi ? lo : `$${Number(lo).toFixed(2)} – $${Number(hi).toFixed(2)}`;
 
     const row = ws.getRow(rowNum);
-    row.values = [null, p.master || '', info.join('\n'), sizing, msrp];
+    row.values = [null, p.master || '', info.join('\n'), sizesText(p), msrp];
     row.height = ROW_PT;
     row.eachCell({ includeEmpty: true }, (c, col) => {
       c.font = { name: 'Arial', size: 10, bold: col === 2 };
@@ -1403,7 +1427,7 @@ async function exportFootwearXlsx() {
     if (typeof msrp === 'number') row.getCell(5).numFmt = '$#,##0.00';
 
     // Image: fetched, normalized, and fitted (centered, aspect preserved) in the first cell.
-    // If anything fails (missing image, host blocks cross-origin reads) the cell says so and the row is still built.
+    // If anything fails (missing image, host blocks the read) the cell says so and the row is still built.
     let imageAdded = false;
     if (p.image) {
       try {
@@ -1431,18 +1455,10 @@ async function exportFootwearXlsx() {
     rowNum++;
   }
 
-  // Second sheet: every SKU for the styles in this export (same fields and order as the cart's CSV export).
+  // Second sheet: every SKU for the products in this export, with the same columns as the cart's CSV export.
   const sk = wb.addWorksheet('SKU List', { views: [{ state: 'frozen', ySplit: 1 }] });
-  sk.columns = [
-    { header: 'SKU', key: 'sku', width: 20 },
-    { header: 'Master Model', key: 'master', width: 16 },
-    { header: 'Brand', key: 'brand', width: 16 },
-    { header: 'Description', key: 'desc', width: 60 },
-    { header: 'Width', key: 'width', width: 10 },
-    { header: 'Size', key: 'size', width: 10 },
-    { header: 'UPC', key: 'upc', width: 16 },
-    { header: 'MSRP', key: 'msrp', width: 12 },
-  ];
+  const heads = cfg.csvHeaders;
+  sk.addRow(heads);
   const skHead = sk.getRow(1);
   skHead.height = 22;
   skHead.eachCell(c => {
@@ -1450,30 +1466,37 @@ async function exportFootwearXlsx() {
     c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: INK } };
     c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
   });
+  const itemsOf = (p) => {
+    const mk = (s, width) => ({
+      cat: catKey, sku: s.sku, size: s.size, color: s.color, price: s.price, upc: s.upc, width: width || s.width,
+      master: p.master, brand: p.brand, desc: p.desc, isAccessory: p.isAccessory, compatibility: p.compatibility,
+    });
+    if (cfg.hasWidths) return (p.widths || []).flatMap(w => [...w.sizes].sort(bySizeLabel).map(s => mk(s, w.code)));
+    const entries = [...(allSizesOf(p, cfg) || [])];
+    if (!(cfg.hasSwatches && p.kind === 'series')) entries.sort((a, b) => compareSizes(a.size ?? a.color ?? '', b.size ?? b.color ?? ''));
+    return entries.map(s => mk(s));
+  };
   for (const p of list) {
-    for (const w of (p.widths || [])) {
-      for (const it of [...w.sizes].sort(bySizeLabel)) {
-        const r = sk.addRow({
-          sku: it.sku, master: p.master || '', brand: p.brand || '', desc: p.desc || '',
-          width: w.code || '', size: it.size, upc: it.upc ? String(it.upc) : '', msrp: it.price != null ? it.price : null,
-        });
-        r.eachCell({ includeEmpty: true }, c => {
-          c.font = { name: 'Arial', size: 10 };
-          c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-        });
-        r.getCell('upc').numFmt = '@';
-        if (it.price != null) r.getCell('msrp').numFmt = '$#,##0.00';
-      }
+    for (const it of itemsOf(p)) {
+      const r = sk.addRow(cfg.csvRow(it));
+      r.eachCell({ includeEmpty: true }, (c, col) => {
+        c.font = { name: 'Arial', size: 10 };
+        c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+        const h = heads[col - 1];
+        if (h === 'MSRP' && typeof c.value === 'number') c.numFmt = '$#,##0.00';
+        else if (h === 'UPC' || h === 'SKU') c.numFmt = '@';
+      });
     }
   }
-  sk.autoFilter = { from: 'A1', to: 'H1' };
+  heads.forEach((h, i) => { sk.getColumn(i + 1).width = h === 'Description' ? 60 : (h === 'SKU' || h === 'UPC') ? 20 : 16; });
+  sk.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: heads.length } };
 
   const buffer = await wb.xlsx.writeBuffer();
   const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const dateStamp = new Date().toISOString().slice(0, 10);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `Footwear_Catalog_${dateStamp}.xlsx`;
+  a.download = `${cfg.label.replace(/[^A-Za-z0-9]+/g, '_')}_Catalog_${dateStamp}.xlsx`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -1618,9 +1641,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('sidebar').classList.add('open');
     document.getElementById('scrim').classList.add('open');
   });
-  document.getElementById('exportXlsxBtn').style.display = state.cat === 'footwear' ? 'inline-flex' : 'none';
+  document.getElementById('exportXlsxBtn').style.display = 'inline-flex';
   document.getElementById('exportXlsxBtn').addEventListener('click', () => {
-    exportFootwearXlsx().catch(err => {
+    exportCatalogXlsx().catch(err => {
       console.error('Excel export failed:', err);
       alert('Something went wrong building the export: ' + err.message);
     });
