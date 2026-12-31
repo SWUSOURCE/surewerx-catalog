@@ -23189,6 +23189,200 @@
             "upc": "810138889640",
             "price": 169.99,
             "width": "B"
+          },
+          {
+            "sku": "WUFCMCWPBB-10.5B",
+            "size": "10.5",
+            "upc": "810138889756",
+            "price": 169.99,
+            "width": "B"
+          },
+          {
+            "sku": "WUFCMCWPBB-10B",
+            "size": "10",
+            "upc": "810138889749",
+            "price": 169.99,
+            "width": "B"
+          },
+          {
+            "sku": "WUFCMCWPBB-11B",
+            "size": "11",
+            "upc": "810138889763",
+            "price": 169.99,
+            "width": "B"
+          },
+          {
+            "sku": "WUFCMCWPBB-12B",
+            "size": "12",
+            "upc": "810138889770",
+            "price": 169.99,
+            "width": "B"
+          },
+          {
+            "sku": "WUFCMCWPBB-5.5B",
+            "size": "5.5",
+            "upc": "810138889657",
+            "price": 169.99,
+            "width": "B"
+          },
+          {
+            "sku": "WUFCMCWPBB-6.5B",
+            "size": "6.5",
+            "upc": "810138889671",
+            "price": 169.99,
+            "width": "B"
+          },
+          {
+            "sku": "WUFCMCWPBB-6B",
+            "size": "6",
+            "upc": "810138889664",
+            "price": 169.99,
+            "width": "B"
+          },
+          {
+            "sku": "WUFCMCWPBB-7.5B",
+            "size": "7.5",
+            "upc": "810138889695",
+            "price": 169.99,
+            "width": "B"
+          },
+          {
+            "sku": "WUFCMCWPBB-7B",
+            "size": "7",
+            "upc": "810138889688",
+            "price": 169.99,
+            "width": "B"
+          },
+          {
+            "sku": "WUFCMCWPBB-8.5B",
+            "size": "8.5",
+            "upc": "810138889718",
+            "price": 169.99,
+            "width": "B"
+          },
+          {
+            "sku": "WUFCMCWPBB-8B",
+            "size": "8",
+            "upc": "810138889701",
+            "price": 169.99,
+            "width": "B"
+          },
+          {
+            "sku": "WUFCMCWPBB-9.5B",
+            "size": "9.5",
+            "upc": "810138889732",
+            "price": 169.99,
+            "width": "B"
+          },
+          {
+            "sku": "WUFCMCWPBB-9B",
+            "size": "9",
+            "upc": "810138889725",
+            "price": 169.99,
+            "width": "B"
+          }
+        ]
+      },
+      {
+        "code": "D",
+        "sizes": [
+          {
+            "sku": "WUFCMCWPBB-10.5D",
+            "size": "10.5",
+            "upc": "810138889893",
+            "price": 169.99,
+            "width": "D"
+          },
+          {
+            "sku": "WUFCMCWPBB-10D",
+            "size": "10",
+            "upc": "810138889886",
+            "price": 169.99,
+            "width": "D"
+          },
+          {
+            "sku": "WUFCMCWPBB-11D",
+            "size": "11",
+            "upc": "810138889909",
+            "price": 169.99,
+            "width": "D"
+          },
+          {
+            "sku": "WUFCMCWPBB-12D",
+            "size": "12",
+            "upc": "810138889916",
+            "price": 169.99,
+            "width": "D"
+          },
+          {
+            "sku": "WUFCMCWPBB-5.5D",
+            "size": "5.5",
+            "upc": "810138889794",
+            "price": 169.99,
+            "width": "D"
+          },
+          {
+            "sku": "WUFCMCWPBB-5D",
+            "size": "5",
+            "upc": "810138889787",
+            "price": 169.99,
+            "width": "D"
+          },
+          {
+            "sku": "WUFCMCWPBB-6.5D",
+            "size": "6.5",
+            "upc": "810138889817",
+            "price": 169.99,
+            "width": "D"
+          },
+          {
+            "sku": "WUFCMCWPBB-6D",
+            "size": "6",
+            "upc": "810138889800",
+            "price": 169.99,
+            "width": "D"
+          },
+          {
+            "sku": "WUFCMCWPBB-7.5D",
+            "size": "7.5",
+            "upc": "810138889831",
+            "price": 169.99,
+            "width": "D"
+          },
+          {
+            "sku": "WUFCMCWPBB-7D",
+            "size": "7",
+            "upc": "810138889824",
+            "price": 169.99,
+            "width": "D"
+          },
+          {
+            "sku": "WUFCMCWPBB-8.5D",
+            "size": "8.5",
+            "upc": "810138889855",
+            "price": 169.99,
+            "width": "D"
+          },
+          {
+            "sku": "WUFCMCWPBB-8D",
+            "size": "8",
+            "upc": "810138889848",
+            "price": 169.99,
+            "width": "D"
+          },
+          {
+            "sku": "WUFCMCWPBB-9.5D",
+            "size": "9.5",
+            "upc": "810138889879",
+            "price": 169.99,
+            "width": "D"
+          },
+          {
+            "sku": "WUFCMCWPBB-9D",
+            "size": "9",
+            "upc": "810138889862",
+            "price": 169.99,
+            "width": "D"
           }
         ]
       }
