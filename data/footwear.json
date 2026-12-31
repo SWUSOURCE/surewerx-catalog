@@ -26343,58 +26343,6 @@
     ]
   },
   {
-    "master": "AW7205",
-    "brand": "AIRWALK",
-    "desc": "AIRWALK MONGO MID ALPINE - MEN'S CT SD35",
-    "color": "BLACK",
-    "baseColor": "BLACK",
-    "gender": "MEN'S",
-    "sizeRange": "D, EE (7-12, 13, 14)",
-    "bigWide": "NO",
-    "toe": "COMPOSITE",
-    "ehsd": "SD10",
-    "puncture": false,
-    "waterproof": false,
-    "insulated": false,
-    "metGuard": "NO",
-    "heatResist": false,
-    "slipResist": true,
-    "secFriendly": true,
-    "noMetal": true,
-    "definedHeel": "NO",
-    "upper": "Leather",
-    "silhouette": "Lifestyle Mid",
-    "priceMin": 139.99,
-    "priceMax": 139.99,
-    "image": "https://media.surewerx.com/asset/e83c8b90-ea7b-41b5-9115-b9cbedd9c45b/PNG/AW7205.png",
-    "widths": [
-      {
-        "code": "D",
-        "sizes": [
-          {
-            "sku": "AW7205-D",
-            "size": "7",
-            "upc": "198311002483",
-            "price": 139.99,
-            "width": "D"
-          }
-        ]
-      },
-      {
-        "code": "EE",
-        "sizes": [
-          {
-            "sku": "AW7205-EE",
-            "size": "7",
-            "upc": "198311002612",
-            "price": 139.99,
-            "width": "EE"
-          }
-        ]
-      }
-    ]
-  },
-  {
     "master": "AW7350",
     "brand": "AIRWALK",
     "desc": "AIRWALK PHAT A - MEN'S SOFT TOE EH",
